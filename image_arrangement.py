@@ -60,37 +60,33 @@ def visualize_solution(pictures: list, solution: list, canvas_width: int, canvas
     plt.show()
 
 
-def add_non_overlapping_constraints(model, x, y, widths, heights):
+def add_non_overlapping_constraints(model, x, y, widths, heights, canvas_width, canvas_height):
     """
-    Add non-overlapping constraints to the model.
+    Add non-overlapping constraints to the model using AddNoOverlap2D.
     
     Args:
         model: The constraint programming model instance.
         x, y: Lists of x and y coordinates of images.
         widths, heights: Lists of widths and heights of images.
+        canvas_width, canvas_height: Dimensions of the canvas used as upper bounds for end coordinates.
     """
     n = len(x)
+    x_intervals = []
+    y_intervals = []
+
     for i in range(n):
-        for j in range(n):
-            if i != j:
-                # If image i is to the left of image j
-                left = model.NewBoolVar(f'left_{i}_{j}')
-                model.Add(x[i] + widths[i] <= x[j]).OnlyEnforceIf(left)  
+        # Create end variables that max out at canvas width/height
+        x_end = model.NewIntVar(0, canvas_width, f'x_end_{i}')
+        y_end = model.NewIntVar(0, canvas_height, f'y_end_{i}')
 
-                # If image i is to the right of image j
-                right = model.NewBoolVar(f'right_{i}_{j}')
-                model.Add(x[j] + widths[j] <= x[i]).OnlyEnforceIf(right) 
+        # Create intervals
+        x_int = model.NewIntervalVar(x[i], widths[i], x_end, f'x_interval_{i}')
+        y_int = model.NewIntervalVar(y[i], heights[i], y_end, f'y_interval_{i}')
 
-                # If image i is above image j
-                above = model.NewBoolVar(f'above_{i}_{j}')
-                model.Add(y[i] + heights[i] <= y[j]).OnlyEnforceIf(above)  
+        x_intervals.append(x_int)
+        y_intervals.append(y_int)
 
-                # If image i is below image j
-                below = model.NewBoolVar(f'below_{i}_{j}')
-                model.Add(y[j] + heights[j] <= y[i]).OnlyEnforceIf(below)  
-
-                # At least one of the conditions must be true
-                model.AddBoolOr([left, right, above, below])
+    model.AddNoOverlap2D(x_intervals, y_intervals)
 
 
 def solve_optimal_arrangement(pictures, canvas_width, canvas_height, objective_type="unused_space", base_alpha_range=(BASE_ALPHA_MIN, BASE_ALPHA_MAX), allow_scaling=True, num_search_workers=8, log_search_progress=False):
@@ -134,7 +130,7 @@ def solve_optimal_arrangement(pictures, canvas_width, canvas_height, objective_t
             model.Add(x[i] + scaled_widths[i] <= canvas_width)
             model.Add(y[i] + scaled_heights[i] <= canvas_height)
         
-        add_non_overlapping_constraints(model, x, y, scaled_widths, scaled_heights)
+        add_non_overlapping_constraints(model, x, y, scaled_widths, scaled_heights, canvas_width, canvas_height)
     
     else:
         # When scaling is not allowed
@@ -146,7 +142,7 @@ def solve_optimal_arrangement(pictures, canvas_width, canvas_height, objective_t
             model.Add(x[i] + widths[i] <= canvas_width)
             model.Add(y[i] + heights[i] <= canvas_height)
             
-        add_non_overlapping_constraints(model, x, y, widths, heights)
+        add_non_overlapping_constraints(model, x, y, widths, heights, canvas_width, canvas_height)
 
     # Objective to make bounding box as square as possible
     max_x = model.NewIntVar(0, canvas_width, 'max_x')

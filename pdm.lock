@@ -4,8 +4,11 @@
 [metadata]
 groups = ["default"]
 strategy = ["cross_platform"]
-lock_version = "4.4"
-content_hash = "sha256:9c79d4be5f8dcde06f7d28cca93f013863c622adfb713e397fdc2a1bb6e07628"
+lock_version = "4.5.0"
+content_hash = "sha256:e755a135856ca23c7c0039fe482bae4dbe45079beb1ac9f6e02243dffd1bb7a8"
+
+[[metadata.targets]]
+requires_python = ">=3.10,<3.13"
 
 [[package]]
 name = "absl-py"
